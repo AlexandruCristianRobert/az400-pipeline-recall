@@ -1,4 +1,4 @@
-import {questions,byId,choicesFor,shuffle,concepts} from './bank.js'
+import {questions,byId,choicesFor,shuffle,concepts,outdatedChoice} from './bank.js'
 
 export const storageKey='pipeline-recall.v1'
 export const defaults={platform:'all', topic:'all', size:10, scope:'all'}
@@ -36,7 +36,7 @@ export function filterBank(data,mode,config,today=day()){
   })
 }
 export function makeSession(data,mode,config=defaults,exact=null,today=day()){
-  let pool=shuffle(exact?exact.map(id=>byId[id]):filterBank(data,mode,config,today))
+  let pool=shuffle(exact?exact.map(id=>byId[id]).filter(Boolean):filterBank(data,mode,config,today))
   const items=[]
   const seen=new Set()
   const rank=q=>{
@@ -76,8 +76,26 @@ export function initialData(){
 export function restore(raw){
   try{
     const data=JSON.parse(raw)
-    if(data?.sessions?.[data.mode]?.items.length && data.stats && data.saved && data.days &&
-      Object.values(data.sessions).every(s=>s.items.every(i=>byId[i.id])))return data
+    if(!data?.sessions?.[data.mode]?.items.length || !data.stats || !data.saved || !data.days)return initialData()
+    // Older sessions can include retired prompts and choices. Preserve the current
+    // position among the surviving questions, including completed sessions.
+    for(const [mode,session] of Object.entries(data.sessions)){
+      const keep=row=>byId[row.id]
+      session.index=session.items.slice(0,session.index).filter(keep).length
+      session.items=session.items.filter(keep)
+      for(const row of session.items){
+        const q=byId[row.id]
+        if(row.choices.some(choice=>outdatedChoice(q,choice))){
+          row.choices=choicesFor(q)
+          if(!row.typed && !row.choices.includes(row.chosen))delete row.chosen
+        }
+      }
+      if(!session.items.length){
+        const options={...session.config,scope:'all'}
+        data.sessions[mode]=makeSession(data,mode,filterBank(data,mode,options).length?options:defaults)
+      }
+    }
+    return data
   }catch{}
   return initialData()
 }

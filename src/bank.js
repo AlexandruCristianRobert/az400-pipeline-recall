@@ -16,6 +16,8 @@ function command(platform, name, url, topic, prompt, summary, tip, fields) {
   return {id:name, platform, name, topic, prompt, summary, tip, fields, url, code:[title,...lines].join('\n')}
 }
 
+// Keep mastered status checks searchable without using them in quizzes or answer options.
+const referenceOnly = new Set(['failed','succeeded','always','failure','success'])
 export const library = [
   ...azure.map(([name,slug,...rest])=>command('az',name,
     'https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/'+slug+'?view=azure-pipelines',...rest)),
@@ -27,11 +29,13 @@ export const library = [
   }),
   ...functions.map(([platform,fn,prompt,summary,tip,code])=>({
     id:platform+':'+fn, platform, fn, name:fn+'()', topic:'Expressions', prompt, summary, tip, code, fields:[],
+    referenceOnly:referenceOnly.has(fn),
     url:platform==='az'?'https://learn.microsoft.com/en-us/azure/devops/pipelines/process/expressions?view=azure-devops#'+fn.toLowerCase():
       'https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#'+fn.toLowerCase()
   }))
 ]
 export const concepts = Object.fromEntries(library.map(x=>[x.id,x]))
+const practiceItems = library.filter(item=>!item.referenceOnly)
 export const topics = [...new Set(library.map(x=>x.topic))].sort()
 
 // Hand-picked confusions where a random alternative would make the question too easy.
@@ -87,10 +91,10 @@ export function shuffle(items) {
 }
 function alternatives(item) {
   if (related[item.id]) return related[item.id]
-  const similar = library.filter(x=>x!==item && x.platform===item.platform && Boolean(x.fn)===Boolean(item.fn))
+  const similar = practiceItems.filter(x=>x!==item && x.platform===item.platform && Boolean(x.fn)===Boolean(item.fn))
   let priority = similar.filter(x=>x.topic===item.topic)
   if(item.fn){
-    const families = [['succeeded','failed','succeededOrFailed','always','canceled','success','failure','cancelled'],
+    const families = [['succeededOrFailed','canceled','cancelled'],
       ['startsWith','contains','endsWith','in','eq','ne'],['toJSON','fromJSON','join','format','hashFiles','counter','coalesce'],
       ['and','or','not','in','eq']]
     const group = families.find(g=>g.includes(item.fn))
@@ -111,7 +115,7 @@ function inputChoices(item,answer){
   }).slice(0,3)
 }
 export const questions = []
-for(const item of library) {
+for(const item of practiceItems) {
   const {id,platform,fn,prompt,name,code,fields} = item
   const label = fn?'Function':platform==='az'?'Task':'Action'
   questions.push({id:id+'/name',ref:id,type:'name',label:label+' selection',prompt,answer:name})
@@ -128,6 +132,10 @@ for(const [ref,prompt,options,why,snippet] of scenarios) {
   questions.push({id:ref+'/case'+index,ref,type:'case',label:'Exam scenario',prompt,answer:options[0],options,why,snippet})
 }
 export const byId = Object.fromEntries(questions.map(x=>[x.id,x]))
+export function outdatedChoice(q,choice){
+  if(q.options) return !q.options.includes(choice)
+  return concepts[q.ref].fn && referenceOnly.has(choice.replace(/\(\)$/,''))
+}
 export function choicesFor(q){
   if(q.type==='flash') return []
   if(q.options) return shuffle(q.options)

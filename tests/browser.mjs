@@ -121,6 +121,26 @@ try {
   await nav('Progress')
   await text('Spaced review')
   await fits()
+  // Simulate reopening an older session with a retired question and a due review.
+  await page.evaluate(key=>{
+    const data=JSON.parse(localStorage.getItem(key))
+    data.mode='mix'
+    data.sessions.mix.index=0
+    data.sessions.mix.items.unshift({id:'az:succeeded/name',choices:['succeeded()','always()','failed()','canceled()']})
+    data.stats['gh:always/flash']={level:0,due:0,count:1,hits:0}
+    localStorage.setItem(key,JSON.stringify(data))
+  },storageKey)
+  await page.reload()
+  await text('Spaced review')
+  assert.equal(await page.locator('.miss').filter({hasText:'always()'}).count(),0)
+  const restored=await state()
+  assert.ok(restored.sessions.mix.items.every(row=>byId[row.id]))
+  assert.ok(restored.saved.includes('PublishTestResults@2'))
+  await nav('Library')
+  await page.getByRole('searchbox').fill('succeeded()')
+  await page.getByText('succeeded()',{exact:true}).click()
+  await page.locator('dialog pre').waitFor()
+  assert.equal(await button('Practice this item').count(),0)
   assert.deepEqual(errors,[])
   console.log('Passed desktop, keyboard, refresh, review, flashcards, YAML, five scenarios, retry, theme and mobile checks at '+base)
 } finally {await browser.close()}

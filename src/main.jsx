@@ -183,10 +183,10 @@ function App(){
     {modal?.item && <Modal title="Reference" close={close}>
       <div className="spread ref-top"><Platform id={modal.item.platform}/><BookmarkButton {...{data,save}} item={modal.item}/></div>
       <Reference item={modal.item}/>
-      <button className="primary full" onClick={()=>{
+      {!modal.item.referenceOnly && <button className="primary full" onClick={()=>{
         const ids=questions.filter(q=>q.ref===modal.item.id && q.type!=='flash').map(q=>q.id)
         retry(ids,'mix')
-      }}>Practice this item<ArrowRight/></button>
+      }}>Practice this item<ArrowRight/></button>}
     </Modal>}
   </>
 }

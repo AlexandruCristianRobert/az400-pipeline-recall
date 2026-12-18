@@ -11,7 +11,9 @@ Independent practice for the build and release pipeline skills in the [AZ-400 st
 3. Use **Flashcards** for names, then **YAML drills** to type an input or function from memory. Use the spelling shown in the reference for input names. The trainer also accepts the listed Azure input aliases.
 4. Switch to **Exam scenarios** for troubleshooting and design decisions. Retry mistakes from the result screen. Return to **Progress** for spaced review.
 
-The 81 references cover 31 Azure tasks, 20 GitHub actions and 30 platform-specific expression functions. The 409 prompts include 81 selection questions, 81 self-rated cards, 187 input blanks, 30 function blanks and 30 scenarios. Several formats intentionally revisit the same concept.
+The 81 references cover 31 Azure tasks, 20 GitHub actions and 30 platform-specific expression functions. The 387 prompts include 75 selection questions, 75 self-rated cards, 187 input blanks, 24 function blanks and 26 scenarios. Several formats intentionally revisit the same concept.
+
+The Library keeps Azure’s `succeeded()`, `failed()` and `always()` and GitHub’s `success()`, `failure()` and `always()` for lookup. Practice skips these checks, including combinations with other conditions.
 
 Misses are due immediately. Correct recall increases the review interval to 1, 3, 7, 14 and 30 days. Each prompt has a separate history. Practice modes retain their current sessions. Starting a new session or targeted review replaces the session for that mode. Answer history, bookmarks, theme and sessions are local to the current browser and device. Clearing site data removes them. No sign-in or cloud credentials are needed.
 
